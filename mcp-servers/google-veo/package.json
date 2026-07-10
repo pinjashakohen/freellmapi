@@ -2,14 +2,15 @@
   "name": "google-veo-mcp",
   "version": "1.0.0",
   "description": "MCP server for Google Veo video generation via Vertex AI and Gemini API",
+  "type": "module",
   "main": "dist/index.js",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc -p src/tsconfig.json",
     "start": "node dist/index.js",
-    "dev": "ts-node src/index.ts"
+    "dev": "ts-node --esm src/index.ts"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.0.0",
+    "@modelcontextprotocol/sdk": "^1.5.0",
     "zod": "^3.22.4"
   },
   "devDependencies": {
