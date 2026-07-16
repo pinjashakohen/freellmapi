@@ -65,8 +65,18 @@ node dist/index.js
 
 ## n8n Workflows
 
-### Torah Faceless Pipeline (`automations/n8n/torah-faceless-pipeline.json`)
-Runs daily at 09:00. Picks a script, renders via Google Veo, uploads to Drive, schedules via Metricool MCP.
+### Torah Curated Pipeline (`automations/n8n/torah-curated-pipeline.json`) — recommended
+Runs daily at 09:00. Rotates through the **100 curated scripts** (embedded inline, no external fetch), rendering each script's hand-tuned `veo_prompt` via Google Veo, uploading to Drive, and scheduling via Metricool MCP. Rotation state lives in n8n workflow static data — every script posts once before any repeats, then the cycle restarts at #1 (verified: 100 unique days, no repeats). Use this to actually consume the curated content bank.
+
+**Placeholders to replace before import:**
+- `REPLACE_WITH_YOUR_METRICOOL_BRAND_NAME` — your Metricool brand name
+- `REPLACE_WITH_FOLDER_ID` — Google Drive folder ID for Torah videos
+- Credential IDs: `"id": "REPLACE"` on Google Drive and HTTP nodes
+
+> Regenerate after editing scripts: `node automations/scripts/gen-curated-workflow.mjs` (run from repo root) rebuilds the embedded bank from `content/scripts/*.json`.
+
+### Torah Faceless Pipeline (`automations/n8n/torah-faceless-pipeline.json`) — generate-fresh alternative
+Same flow, but generates a **brand-new** script with Gemini Flash each morning instead of using the curated bank. Self-sustaining and never repeats, but daily quality depends on the model. Prefer the curated pipeline unless you want unlimited fresh topics.
 
 **Placeholders to replace before import:**
 - `REPLACE_WITH_YOUR_METRICOOL_BRAND_NAME` — your Metricool brand name
