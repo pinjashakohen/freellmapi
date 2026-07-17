@@ -83,8 +83,16 @@ Same flow, but generates a **brand-new** script with Gemini Flash each morning i
 - `REPLACE_WITH_FOLDER_ID` — Google Drive folder ID for Torah videos
 - Credential IDs: `"id": "REPLACE"` on Google Drive and HTTP nodes
 
-### Chaski Ads Pipeline (`automations/n8n/chaski-post-ads-pipeline.json`)
-Runs Mon-Fri at 11:00. Rotates through 5 pre-rendered Chaski ads from Drive folder, publishes via Metricool REST API.
+### Chaski Ads — two options
+
+**A. Post pre-made Flow videos (`automations/n8n/chaski-post-ads-pipeline.json`)**
+Runs Mon-Fri at 11:00. Rotates through 5 pre-rendered Chaski ads from a Drive folder, publishes via Metricool REST API. Use when you already have the Google Flow MP4s.
+
+**B. Generate ads with Veo (`automations/n8n/chaski-generate-ads-pipeline.json`)**
+Runs Mon-Fri at 11:00. Rotates through the 5 ad `veo_prompt`s in `content/chaski-ads/ad-scripts.json`, renders each with Veo, uploads to Drive, schedules via Metricool MCP. No pre-made videos needed. Rotation via workflow static data (verified: 5 unique days, cycles). Regenerate after editing ads: `node automations/scripts/gen-chaski-generate-workflow.mjs`.
+- Placeholders: `REPLACE_WITH_YOUR_CHASKI_BRAND_NAME`, `REPLACE_WITH_CHASKI_ADS_FOLDER_ID`, credential IDs.
+
+Below applies to **option A**:
 
 **Prerequisites:**
 1. Upload 5 MP4s to Drive: name them `chaski-ad-01.mp4` through `chaski-ad-05.mp4`
@@ -116,9 +124,12 @@ Runs Mon-Fri at 11:00. Rotates through 5 pre-rendered Chaski ads from Drive fold
 If tools return "MCP tool call denied": claude.ai → Settings → Connectors → Higgsfield → Disconnect → Reconnect (30 sec).
 
 ### Google Veo setup
-1. Google Cloud Console → Enable Vertex AI API
-2. Gemini API → Get API key
-3. Set `GEMINI_API_KEY` env var
+Full walkthrough (billing, APIs, key, n8n credentials, smoke test): **`docs/google-cloud-setup.md`**.
+
+Quick version:
+1. Google Cloud Console → Enable Vertex AI API + Generative Language API
+2. Link billing (Veo is paid, ~$0.35/video)
+3. AI Studio → Get API key → set `GEMINI_API_KEY`
 4. Model: `veo-3.0-generate-001`
 
 ## Scripts
