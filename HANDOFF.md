@@ -1,5 +1,18 @@
 # Handoff — Faceless Content System
 
+> **⚠️ SUPERSEDED AS A STRATEGY — read this first.** This repo (`freellmapi`) was
+> built without knowledge of `pinjashakohen/faceless-video-business`, the actual
+> canonical business — persona **Pinchas Adlerash**, 5 accounts A–E, phased
+> rollout, `INTEGRATION_RECONCILIATION.md` as its single source of truth. That
+> file's **§11** now documents exactly how every asset in this repo folds in.
+> Two things in here directly contradict the canonical plan and should not be
+> followed as-is: **Chaski does not get its own account set** (§2/§3 there — it's
+> a product marketed through accounts A/B), and **paid AI video (Veo/Higgsfield)
+> is deferred to Phase 4, gated behind $500/mo** (§5 there) — this repo's
+> `mcp-servers/` and n8n workflows are real and working, but are Phase 3–4
+> infrastructure, not something to activate now. Read `INTEGRATION_RECONCILIATION.md`
+> §11 in that repo before acting on anything below.
+
 Single source of truth to resume this project in a **new Claude Code chat**, in
 **claude.ai** (where Higgsfield/Metricool actually live), in **n8n**, or on your
 **local machine**. Everything referenced here is already committed — this file
