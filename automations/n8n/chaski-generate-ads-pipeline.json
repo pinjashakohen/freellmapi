@@ -1,0 +1,447 @@
+{
+  "name": "Chaski Ads — Generate & Post (Veo + Metricool MCP)",
+  "meta": {
+    "description": "Renders a Chaski WhatsApp Transcription ad with Veo from the curated veo_prompts (rotating through all 5, never repeating until the set is exhausted), hosts on Drive, and schedules via the Metricool MCP to the Chaski brand. Use this instead of chaski-post-ads-pipeline when you want freshly-rendered ads rather than the pre-made Google Flow MP4s."
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 11 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "node-schedule",
+      "name": "Daily 11:00 Mon-Fri",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a3",
+              "name": "brandName",
+              "value": "REPLACE_WITH_YOUR_CHASKI_BRAND_NAME",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "aspectRatio",
+              "value": "9:16",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-config",
+      "name": "Brand Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -620,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Chaski ad rotation — renders a fresh Veo video for the next ad, never repeats until all used.\nconst BANK = [{\"id\":\"chaski-ad-01\",\"veo_prompt\":\"9:16 vertical. Phone screen showing WhatsApp voice note being tapped and played. Audio waveform visualizing. Then cut to clean organized text document with highlighted key phrases. Dark UI aesthetic, blue and white accent. Non-photorealistic clean tech illustration, no real text readable.\",\"caption\":\"Your best WhatsApp conversations are disappearing. Here's how to fix that 👇 #WhatsApp #Productivity #BusinessTools #AITools #Automation\",\"hashtags\":[\"#WhatsAppBusiness\",\"#Productivity\",\"#AITools\",\"#BusinessAutomation\",\"#VoiceToText\"],\"title\":\"Stop Losing Your Best WhatsApp Conversations Forever\",\"platforms\":[\"tiktok\",\"instagram\",\"linkedin\",\"youtube\"]},{\"id\":\"chaski-ad-02\",\"veo_prompt\":\"9:16 vertical. Split screen: left side shows chaotic phone with many notification bubbles and audio waveforms piling up in red. Right side shows clean organized database with green checkmarks and clean text entries. Satisfying transformation. Tech minimal aesthetic, non-photorealistic.\",\"caption\":\"47 voice notes → searchable in seconds. This is what AI automation actually looks like 🔄 #BeforeAfter #WhatsApp #AIAutomation #BusinessTools\",\"hashtags\":[\"#AIAutomation\",\"#WhatsAppBusiness\",\"#ProductivityHack\",\"#BusinessTools\",\"#VoiceNote\"],\"title\":\"Before Chaski vs After Chaski\",\"platforms\":[\"tiktok\",\"instagram\",\"youtube\"]},{\"id\":\"chaski-ad-03\",\"veo_prompt\":\"9:16 vertical. Empty conference room table with chairs, then fade to person working alone on laptop with multiple organized document windows open, relaxed posture. Before-after energy. Warm office lighting. Non-photorealistic clean illustration, no text.\",\"caption\":\"We cut our meeting time in half with one WhatsApp integration. Here's exactly what changed 👇 #TeamProductivity #MeetingFree #WhatsApp #AITools #StartupTools\",\"hashtags\":[\"#TeamProductivity\",\"#StartupTools\",\"#WhatsApp\",\"#NoMoreMeetings\",\"#AIAutomation\"],\"title\":\"How Our Team Stopped Having the Same Meeting Twice\",\"platforms\":[\"linkedin\",\"tiktok\",\"instagram\"]},{\"id\":\"chaski-ad-04\",\"veo_prompt\":\"9:16 vertical. Timer countdown from 12 seconds while abstract audio waveform transforms into organized text blocks and bullet points. Satisfying processing animation. Dark tech UI color palette with blue highlights. Non-photorealistic animated illustration, no real text.\",\"caption\":\"3-minute voice note → structured summary in 12 seconds. No manual work. Watch 👀 #Demo #AITools #WhatsApp #VoiceToText #Automation\",\"hashtags\":[\"#ProductDemo\",\"#AITools\",\"#VoiceNote\",\"#Transcription\",\"#WhatsAppBusiness\"],\"title\":\"Watch Chaski Turn a 3-Minute Voice Note Into Structured Data\",\"platforms\":[\"tiktok\",\"instagram\",\"youtube\"]},{\"id\":\"chaski-ad-05\",\"veo_prompt\":\"9:16 vertical. Sand castle being built on beach, then wave approaching and beginning to wash it away, then cut to solid stone structure replacing it. Metaphor for fragile vs robust systems. Warm then strong color progression. Non-photorealistic bold illustration style, no text.\",\"caption\":\"Every undocumented WhatsApp voice note is a liability. Here's the fix 🔒 #BusinessRisk #KnowledgeManagement #WhatsApp #AITools #Entrepreneur\",\"hashtags\":[\"#KnowledgeManagement\",\"#BusinessSystems\",\"#WhatsAppBusiness\",\"#AIAutomation\",\"#Entrepreneur\"],\"title\":\"Every Day You Don't Transcribe Your WhatsApp, You're Losing This\",\"platforms\":[\"linkedin\",\"tiktok\",\"instagram\",\"youtube\"]}];\n\nconst staticData = $getWorkflowStaticData('global');\nif (!Array.isArray(staticData.used)) staticData.used = [];\nif (staticData.used.length >= BANK.length) staticData.used = [];\n\nconst next = BANK.find(a => !staticData.used.includes(a.id));\nstaticData.used.push(next.id);\nstaticData.lastPostedId = next.id;\nstaticData.lastPostedAt = new Date().toISOString();\n\nconst cfg = $('Brand Config').item.json;\n\nreturn [{\n  json: {\n    ...next,\n    hashtagsText: Array.isArray(next.hashtags) ? next.hashtags.join(' ') : '',\n    platformsText: Array.isArray(next.platforms) ? next.platforms.join(', ') : '',\n    brandName: cfg.brandName,\n    aspectRatio: cfg.aspectRatio,\n    remainingInCycle: BANK.length - staticData.used.length,\n  }\n}];"
+      },
+      "id": "node-pick",
+      "name": "Pick Next Ad",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -420,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/veo-3.0-generate-001:predictLongRunning",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"instances\": [{ \"prompt\": $json.veo_prompt }],\n  \"parameters\": { \"aspectRatio\": $json.aspectRatio }\n}",
+        "options": {}
+      },
+      "id": "node-veo-start",
+      "name": "Start Veo Render",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -220,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE",
+          "name": "Gemini x-goog-api-key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "id": "node-wait",
+      "name": "Wait 30s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -20,
+        300
+      ],
+      "webhookId": "veo-poll-wait-chaski"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/{{ $json.name }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "node-veo-poll",
+      "name": "Poll Veo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        180,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE",
+          "name": "Gemini x-goog-api-key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.done }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if-done",
+      "name": "Render done?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        380,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.response.generateVideoResponse.generatedSamples[0].video.uri }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "node-download",
+      "name": "Download MP4",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        620,
+        200
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE",
+          "name": "Gemini x-goog-api-key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "={{ $('Pick Next Ad').item.json.id }}.mp4",
+        "driveId": {
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "mode": "list",
+          "value": "REPLACE_WITH_CHASKI_ADS_FOLDER_ID"
+        },
+        "options": {}
+      },
+      "id": "node-drive",
+      "name": "Upload to Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        820,
+        200
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "share",
+        "fileId": {
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "permissionsUi": {
+          "permissionsValues": {
+            "role": "reader",
+            "type": "anyone"
+          }
+        },
+        "options": {}
+      },
+      "id": "node-drive-share",
+      "name": "Make Public",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1020,
+        200
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Schedule this video as a post for the Metricool brand named '{{ $('Pick Next Ad').item.json.brandName }}' on these platforms: {{ $('Pick Next Ad').item.json.platformsText }}.\n\nMedia URL (public): https://drive.google.com/uc?export=download&id={{ $('Upload to Drive').item.json.id }}\nCaption: {{ $('Pick Next Ad').item.json.caption }}\nHashtags: {{ $('Pick Next Ad').item.json.hashtagsText }}\n\nSchedule it for the next best posting time today. Use the Metricool tools to find the brand id and create the scheduled post. Confirm what you scheduled.",
+        "options": {}
+      },
+      "id": "node-agent",
+      "name": "Schedule via Metricool MCP",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1260,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "id": "node-chatmodel",
+      "name": "Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1180,
+        420
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE",
+          "name": "Google Gemini (PaLM) Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://ai.metricool.com/mcp",
+        "serverTransport": "httpStreamable",
+        "authentication": "none"
+      },
+      "id": "node-mcp",
+      "name": "Metricool MCP",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "Daily 11:00 Mon-Fri": {
+      "main": [
+        [
+          {
+            "node": "Brand Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brand Config": {
+      "main": [
+        [
+          {
+            "node": "Pick Next Ad",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Next Ad": {
+      "main": [
+        [
+          {
+            "node": "Start Veo Render",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Veo Render": {
+      "main": [
+        [
+          {
+            "node": "Wait 30s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 30s": {
+      "main": [
+        [
+          {
+            "node": "Poll Veo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll Veo": {
+      "main": [
+        [
+          {
+            "node": "Render done?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render done?": {
+      "main": [
+        [
+          {
+            "node": "Download MP4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 30s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download MP4": {
+      "main": [
+        [
+          {
+            "node": "Upload to Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload to Drive": {
+      "main": [
+        [
+          {
+            "node": "Make Public",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make Public": {
+      "main": [
+        [
+          {
+            "node": "Schedule via Metricool MCP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Schedule via Metricool MCP",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Metricool MCP": {
+      "ai_tool": [
+        [
+          {
+            "node": "Schedule via Metricool MCP",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

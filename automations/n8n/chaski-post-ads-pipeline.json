@@ -1,0 +1,176 @@
+{
+  "name": "Chaski Ads — Post Existing Videos from Drive",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 11 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Daily 11:00 Mon-Fri",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Rotate through 5 Chaski ad scripts round-robin\nconst scripts = [\n  {\n    id: 'chaski-ad-01',\n    title: 'Stop Losing Your Best WhatsApp Conversations Forever',\n    caption: 'Your best WhatsApp conversations are disappearing. Here\\'s how to fix that 👇 #WhatsApp #Productivity #BusinessTools #AITools #Automation',\n    hashtags: ['#WhatsAppBusiness', '#Productivity', '#AITools', '#BusinessAutomation', '#VoiceToText'],\n    filename: 'chaski-ad-01.mp4',\n    platforms: ['tiktok', 'instagram', 'linkedin', 'youtube']\n  },\n  {\n    id: 'chaski-ad-02',\n    title: 'Before Chaski vs After Chaski',\n    caption: '47 voice notes → searchable in seconds. This is what AI automation actually looks like 🔄 #BeforeAfter #WhatsApp #AIAutomation #BusinessTools',\n    hashtags: ['#AIAutomation', '#WhatsAppBusiness', '#ProductivityHack', '#BusinessTools', '#VoiceNote'],\n    filename: 'chaski-ad-02.mp4',\n    platforms: ['tiktok', 'instagram', 'youtube']\n  },\n  {\n    id: 'chaski-ad-03',\n    title: 'How Our Team Stopped Having the Same Meeting Twice',\n    caption: 'We cut our meeting time in half with one WhatsApp integration. Here\\'s exactly what changed 👇 #TeamProductivity #MeetingFree #WhatsApp #AITools #StartupTools',\n    hashtags: ['#TeamProductivity', '#StartupTools', '#WhatsApp', '#NoMoreMeetings', '#AIAutomation'],\n    filename: 'chaski-ad-03.mp4',\n    platforms: ['linkedin', 'tiktok', 'instagram']\n  },\n  {\n    id: 'chaski-ad-04',\n    title: 'Watch Chaski Turn a 3-Minute Voice Note Into Structured Data',\n    caption: '3-minute voice note → structured summary in 12 seconds. No manual work. Watch 👀 #Demo #AITools #WhatsApp #VoiceToText #Automation',\n    hashtags: ['#ProductDemo', '#AITools', '#VoiceNote', '#Transcription', '#WhatsAppBusiness'],\n    filename: 'chaski-ad-04.mp4',\n    platforms: ['tiktok', 'instagram', 'youtube']\n  },\n  {\n    id: 'chaski-ad-05',\n    title: 'Every Day You Don\\'t Transcribe Your WhatsApp, You\\'re Losing This',\n    caption: 'Every undocumented WhatsApp voice note is a liability. Here\\'s the fix 🔒 #BusinessRisk #KnowledgeManagement #WhatsApp #AITools #Entrepreneur',\n    hashtags: ['#KnowledgeManagement', '#BusinessSystems', '#WhatsAppBusiness', '#AIAutomation', '#Entrepreneur'],\n    filename: 'chaski-ad-05.mp4',\n    platforms: ['linkedin', 'tiktok', 'instagram', 'youtube']\n  }\n];\n\n// Pick today's script based on day-of-month mod 5\nconst dayIndex = new Date().getDate() % 5;\nconst script = scripts[dayIndex];\n\n// Config — REPLACE THESE\nconst DRIVE_FOLDER_ID = 'REPLACE_WITH_CHASKI_ADS_FOLDER_ID'; // Drive folder: Chaski/ads/\nconst METRICOOL_BRAND_ID = 'REPLACE_WITH_YOUR_CHASKI_BRAND_ID';\nconst METRICOOL_BRAND_NAME = 'REPLACE_WITH_YOUR_CHASKI_BRAND_NAME';\n\nreturn [{\n  json: {\n    ...script,\n    driveFolderId: DRIVE_FOLDER_ID,\n    brandId: METRICOOL_BRAND_ID,\n    brandName: METRICOOL_BRAND_NAME,\n    fullCaption: `${script.caption}\\n\\n${script.hashtags.join(' ')}`,\n    dayIndex\n  }\n}];"
+      },
+      "id": "select-script",
+      "name": "Select Today's Ad Script",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "driveId": {
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "mode": "id",
+          "value": "={{ $json.driveFolderId }}"
+        },
+        "queryFilters": {
+          "filter": [
+            {
+              "property": "name",
+              "operation": "contains",
+              "value": "={{ $json.filename }}"
+            }
+          ]
+        }
+      },
+      "id": "find-drive-file",
+      "name": "Find Video in Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [680, 300],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE",
+          "name": "Google Drive"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "share",
+        "fileId": {
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "permissionsUi": {
+          "permissionsValues": {
+            "role": "reader",
+            "type": "anyone"
+          }
+        }
+      },
+      "id": "make-public",
+      "name": "Make File Public",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [900, 300],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "REPLACE",
+          "name": "Google Drive"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build direct-download URL from Drive file ID\nconst fileId = $('Find Video in Drive').first().json.id;\nconst directUrl = `https://drive.google.com/uc?export=download&id=${fileId}`;\n\nreturn [{\n  json: {\n    ...$input.first().json,\n    fileId,\n    publicUrl: directUrl\n  }\n}];"
+      },
+      "id": "build-url",
+      "name": "Build Public URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1120, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://app.metricool.com/api/v2/posts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.METRICOOL_API_TOKEN }}"
+            },
+            {
+              "name": "X-User-Token",
+              "value": "={{ $env.METRICOOL_USER_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={\n  \"brandId\": \"{{ $json.brandId }}\",\n  \"networks\": {{ JSON.stringify($json.platforms) }},\n  \"text\": \"{{ $json.fullCaption }}\",\n  \"mediaUrls\": [\"{{ $json.publicUrl }}\"],\n  \"title\": \"{{ $json.title }}\"\n}"
+      },
+      "id": "post-to-metricool",
+      "name": "Schedule Post via Metricool",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1340, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\nconst script = $('Build Public URL').first().json;\n\nconsole.log(`✅ Chaski ad posted: ${script.id} | ${script.title}`);\nconsole.log(`   Platforms: ${script.platforms.join(', ')}`);\nconsole.log(`   Metricool response:`, JSON.stringify(result, null, 2));\n\nreturn [{ json: { success: true, adId: script.id, title: script.title, platforms: script.platforms, metricoolPost: result } }];"
+      },
+      "id": "log-result",
+      "name": "Log Success",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1560, 300]
+    }
+  ],
+  "connections": {
+    "Daily 11:00 Mon-Fri": {
+      "main": [[{ "node": "Select Today's Ad Script", "type": "main", "index": 0 }]]
+    },
+    "Select Today's Ad Script": {
+      "main": [[{ "node": "Find Video in Drive", "type": "main", "index": 0 }]]
+    },
+    "Find Video in Drive": {
+      "main": [[{ "node": "Make File Public", "type": "main", "index": 0 }]]
+    },
+    "Make File Public": {
+      "main": [[{ "node": "Build Public URL", "type": "main", "index": 0 }]]
+    },
+    "Build Public URL": {
+      "main": [[{ "node": "Schedule Post via Metricool", "type": "main", "index": 0 }]]
+    },
+    "Schedule Post via Metricool": {
+      "main": [[{ "node": "Log Success", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "chaski-ads-pipeline"
+  },
+  "id": "chaski-ads-001",
+  "tags": [
+    { "id": "chaski", "name": "Chaski" },
+    { "id": "ads", "name": "Ads" }
+  ]
+}

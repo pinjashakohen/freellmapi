@@ -1,0 +1,241 @@
+{
+  "name": "Torah Faceless Shorts — Generate & Post (Metricool MCP)",
+  "meta": {
+    "description": "Daily faceless short: generate script+caption (Gemini), render 9:16 video (Veo), host the file (Drive public URL), then schedule across all platforms via the Metricool MCP. Import into n8n, attach credentials, and test before activating."
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "field": "days", "triggerAtHour": 9 }
+          ]
+        }
+      },
+      "id": "node-schedule",
+      "name": "Daily 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-820, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "a1", "name": "niche", "value": "Torah & Ancestral Wisdom — warm, wise, encouraging daily wisdom for 25-45 year olds", "type": "string" },
+            { "id": "a2", "name": "platforms", "value": "instagram, tiktok, youtube, facebook, twitter, linkedin, threads", "type": "string" },
+            { "id": "a3", "name": "brandName", "value": "REPLACE_WITH_YOUR_METRICOOL_BRAND_NAME", "type": "string" },
+            { "id": "a4", "name": "aspectRatio", "value": "9:16", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-config",
+      "name": "Brand Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-620, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [{\n      \"text\": \"You are a faceless short-form scriptwriter for the niche: \" + $json.niche + \". Produce ONE 30-45s vertical short. Return STRICT JSON only, no markdown, with keys: title (string, <=70 chars, hooky), script (string, spoken VO, hook in first 3s + teaching + modern application + CTA), veo_prompt (string, a vivid cinematic visual-only prompt for a 9:16 AI video matching the script, no on-screen text), caption (string, platform-ready with a question CTA), hashtags (array of 5 strings).\"\n    }]\n  }],\n  \"generationConfig\": { \"responseMimeType\": \"application/json\" }\n}",
+        "options": {}
+      },
+      "id": "node-script",
+      "name": "Script + Caption (Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-420, 300],
+      "credentials": {
+        "httpHeaderAuth": { "id": "REPLACE", "name": "Gemini x-goog-api-key" }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Gemini returns the JSON string inside candidates[0].content.parts[0].text\nconst raw = $json.candidates?.[0]?.content?.parts?.[0]?.text || '{}';\nlet data;\ntry { data = JSON.parse(raw); } catch (e) { data = JSON.parse(raw.replace(/```json|```/g,'').trim()); }\nreturn [{ json: { ...data, niche: $('Brand Config').item.json.niche, platforms: $('Brand Config').item.json.platforms, brandName: $('Brand Config').item.json.brandName, aspectRatio: $('Brand Config').item.json.aspectRatio } }];"
+      },
+      "id": "node-parse",
+      "name": "Parse Content JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/veo-3.0-generate-001:predictLongRunning",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"instances\": [{ \"prompt\": $json.veo_prompt }],\n  \"parameters\": { \"aspectRatio\": $json.aspectRatio }\n}",
+        "options": {}
+      },
+      "id": "node-veo-start",
+      "name": "Start Veo Render",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-20, 300],
+      "credentials": {
+        "httpHeaderAuth": { "id": "REPLACE", "name": "Gemini x-goog-api-key" }
+      }
+    },
+    {
+      "parameters": { "amount": 30 },
+      "id": "node-wait",
+      "name": "Wait 30s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [180, 300],
+      "webhookId": "veo-poll-wait"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/{{ $json.name }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "node-veo-poll",
+      "name": "Poll Veo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [380, 300],
+      "credentials": {
+        "httpHeaderAuth": { "id": "REPLACE", "name": "Gemini x-goog-api-key" }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "typeValidation": "loose" },
+          "conditions": [
+            { "id": "c1", "leftValue": "={{ $json.done }}", "rightValue": true, "operator": { "type": "boolean", "operation": "true", "singleValue": true } }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if-done",
+      "name": "Render done?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [580, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.response.generateVideoResponse.generatedSamples[0].video.uri }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": { "response": { "response": { "responseFormat": "file" } } }
+      },
+      "id": "node-download",
+      "name": "Download MP4",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [820, 200],
+      "credentials": {
+        "httpHeaderAuth": { "id": "REPLACE", "name": "Gemini x-goog-api-key" }
+      }
+    },
+    {
+      "parameters": {
+        "name": "={{ $('Parse Content JSON').item.json.title }}.mp4",
+        "driveId": { "mode": "list", "value": "My Drive" },
+        "folderId": { "mode": "list", "value": "REPLACE_WITH_FOLDER_ID" },
+        "options": {}
+      },
+      "id": "node-drive",
+      "name": "Upload to Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [1020, 200],
+      "credentials": {
+        "googleDriveOAuth2Api": { "id": "REPLACE", "name": "Google Drive account" }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "share",
+        "fileId": { "mode": "id", "value": "={{ $json.id }}" },
+        "permissionsUi": {
+          "permissionsValues": { "role": "reader", "type": "anyone" }
+        },
+        "options": {}
+      },
+      "id": "node-drive-share",
+      "name": "Make Public",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [1220, 200],
+      "credentials": {
+        "googleDriveOAuth2Api": { "id": "REPLACE", "name": "Google Drive account" }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Schedule this video as a post for the Metricool brand named '{{ $('Parse Content JSON').item.json.brandName }}' on these platforms: {{ $('Parse Content JSON').item.json.platforms }}.\n\nMedia URL (public): https://drive.google.com/uc?export=download&id={{ $('Upload to Drive').item.json.id }}\nCaption: {{ $('Parse Content JSON').item.json.caption }}\nHashtags: {{ $('Parse Content JSON').item.json.hashtags }}\n\nSchedule it for the next best posting time today. Use the Metricool tools to find the brand id and create the scheduled post. Confirm what you scheduled.",
+        "options": {}
+      },
+      "id": "node-agent",
+      "name": "Schedule via Metricool MCP",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [1460, 200]
+    },
+    {
+      "parameters": { "modelName": "models/gemini-2.5-flash", "options": {} },
+      "id": "node-chatmodel",
+      "name": "Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [1380, 420],
+      "credentials": {
+        "googlePalmApi": { "id": "REPLACE", "name": "Google Gemini (PaLM) Api" }
+      }
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://ai.metricool.com/mcp",
+        "serverTransport": "httpStreamable",
+        "authentication": "none"
+      },
+      "id": "node-mcp",
+      "name": "Metricool MCP",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1,
+      "position": [1560, 420]
+    }
+  ],
+  "connections": {
+    "Daily 09:00": { "main": [[{ "node": "Brand Config", "type": "main", "index": 0 }]] },
+    "Brand Config": { "main": [[{ "node": "Script + Caption (Gemini)", "type": "main", "index": 0 }]] },
+    "Script + Caption (Gemini)": { "main": [[{ "node": "Parse Content JSON", "type": "main", "index": 0 }]] },
+    "Parse Content JSON": { "main": [[{ "node": "Start Veo Render", "type": "main", "index": 0 }]] },
+    "Start Veo Render": { "main": [[{ "node": "Wait 30s", "type": "main", "index": 0 }]] },
+    "Wait 30s": { "main": [[{ "node": "Poll Veo", "type": "main", "index": 0 }]] },
+    "Poll Veo": { "main": [[{ "node": "Render done?", "type": "main", "index": 0 }]] },
+    "Render done?": {
+      "main": [
+        [{ "node": "Download MP4", "type": "main", "index": 0 }],
+        [{ "node": "Wait 30s", "type": "main", "index": 0 }]
+      ]
+    },
+    "Download MP4": { "main": [[{ "node": "Upload to Drive", "type": "main", "index": 0 }]] },
+    "Upload to Drive": { "main": [[{ "node": "Make Public", "type": "main", "index": 0 }]] },
+    "Make Public": { "main": [[{ "node": "Schedule via Metricool MCP", "type": "main", "index": 0 }]] },
+    "Gemini Chat Model": { "ai_languageModel": [[{ "node": "Schedule via Metricool MCP", "type": "ai_languageModel", "index": 0 }]] },
+    "Metricool MCP": { "ai_tool": [[{ "node": "Schedule via Metricool MCP", "type": "ai_tool", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}
