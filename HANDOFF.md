@@ -12,6 +12,26 @@
 > `mcp-servers/` and n8n workflows are real and working, but are Phase 3–4
 > infrastructure, not something to activate now. Read `INTEGRATION_RECONCILIATION.md`
 > §11 in that repo before acting on anything below.
+>
+> **2026-09-09 update — confirmed, not just suspected:** §11 flagged that
+> `mcp-servers/social-post` here might duplicate a Metricool MCP Fable already
+> built. Checked `pinjashakohen/fable-workspace/metricool-pipeline/` directly —
+> it does. A complete, more capable server already exists: REST client, 5-tool
+> MCP server, smoke test, a `connect-mcp.ps1` for Claude Desktop, full docs, and
+> a **24/7 n8n workflow already wired for Oracle+Ollama** (`n8n/content-engine.workflow.json`)
+> — everything this repo's Chaski/Torah n8n workflows were reaching for, already
+> built, since **June 22**. **`mcp-servers/social-post` in this repo is retired —
+> use `fable-workspace/metricool-pipeline` instead.**
+>
+> The blocker is identical in both, and it is the single blocker on all social
+> posting automation across every system in this account: `METRICOOL_USER_TOKEN`,
+> `METRICOOL_USER_ID`, `METRICOOL_BLOG_ID` were never pasted into
+> `metricool-pipeline/mcp-server/.env` — confirmed still empty as of the most
+> recent smoke-test evidence (`control-plane/evidence/metricool-smoke-2026-08-05.md`).
+> Metricool → account menu → Settings → API → copy User Token + User ID → paste
+> into that `.env` file (needs Advanced+ plan) → `npm run smoke` lists brands →
+> everything downstream unblocks at once. This is a 5-minute, user-only action;
+> no agent can do it (the token must never pass through chat).
 
 Single source of truth to resume this project in a **new Claude Code chat**, in
 **claude.ai** (where Higgsfield/Metricool actually live), in **n8n**, or on your
